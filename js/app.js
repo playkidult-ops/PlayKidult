@@ -40,7 +40,7 @@ function renderLogin() {
   $app.innerHTML = `
     <div class="login-wrap">
       <div class="login-card">
-        <h1>\u{1F697} RC Toys Shop</h1>
+        <img src="assets/logo-banner.jpg" alt="KiDULT" class="brand-logo" />
         <p class="muted">Sign in to continue</p>
         <input id="loginUser" placeholder="Username" autocomplete="username" />
         <input id="loginPin" placeholder="PIN" type="password" inputmode="numeric" autocomplete="current-password" />
@@ -74,9 +74,12 @@ function renderDashboard() {
 
   $app.innerHTML = `
     <div class="topbar">
-      <div>
-        <div class="shopname">RC Toys Shop</div>
-        <div class="muted small">${State.session.fullName} \u00B7 ${State.session.role}</div>
+      <div class="topbar-left">
+        <img src="assets/logo-badge.png" alt="KiDULT" class="brand-logo-small" />
+        <div>
+          <div class="shopname">KiDULT</div>
+          <div class="muted small">${State.session.fullName} \u00B7 ${State.session.role}</div>
+        </div>
       </div>
       <button id="logoutBtn" class="ghost">Log out</button>
     </div>
@@ -305,32 +308,63 @@ async function completeSale() {
 }
 
 // ===================== INVENTORY (ADMIN) =====================
+const CARD_GRADIENTS = [
+  'linear-gradient(135deg,#ff7a33,#ff3e9a)',
+  'linear-gradient(135deg,#37e0c4,#3772ff)',
+  'linear-gradient(135deg,#a259ff,#ff3e9a)',
+  'linear-gradient(135deg,#ffb84d,#ff5c5c)',
+  'linear-gradient(135deg,#38d996,#37e0c4)'
+];
+function categoryEmoji(category) {
+  const c = (category || '').toLowerCase();
+  if (c.includes('key')) return '\u{1F511}';
+  if (c.includes('car') || c.includes('rc') || c.includes('remote')) return '\u{1F697}';
+  if (c.includes('drone')) return '\u{1F681}';
+  if (c.includes('bike') || c.includes('moto')) return '\u{1F3CD}\uFE0F';
+  if (c.includes('plane') || c.includes('heli')) return '\u2708\uFE0F';
+  if (c.includes('doll') || c.includes('toy')) return '\u{1F9F8}';
+  return '\u{1F3AE}';
+}
+
 async function renderInventoryTab(content) {
   content.innerHTML = `
-    <div class="card">
-      <h3>Add New Product</h3>
-      <input id="invModel" placeholder="Model name (e.g. Turbo Racer X1)" />
-      <input id="invCategory" placeholder="Category (e.g. Remote Car, Keychain)" />
-      <div class="grid2">
-        <div><label class="small muted">Cost Price</label><input id="invCost" type="number" min="0" /></div>
-        <div><label class="small muted">MRP</label><input id="invMrp" type="number" min="0" /></div>
-      </div>
-      <div class="grid2">
-        <div><label class="small muted">Qty Purchased</label><input id="invQty" type="number" min="0" value="1" /></div>
-        <div><label class="small muted">Max Discount %</label><input id="invMaxDisc" type="number" min="0" max="100" value="0" /></div>
-      </div>
-      <input id="invNotes" placeholder="Notes (optional, shown to customers)" />
-      <button id="invSaveBtn" class="primary wide">Save Product</button>
-      <p id="invError" class="error"></p>
+    <div class="section-header">
+      <h2>Inventory</h2>
+      <button id="openAddProductBtn" class="primary">ADD INVENTORY</button>
     </div>
-    <div class="card">
-      <h3>Catalog</h3>
-      <div id="invList" class="list"><p class="muted">Loading...</p></div>
-    </div>
+    <div id="invList" class="inv-grid"><p class="muted">Loading...</p></div>
     <div id="qrModalRoot"></div>
   `;
-  document.getElementById('invSaveBtn').onclick = saveNewProduct;
+  document.getElementById('openAddProductBtn').onclick = openAddProductModal;
   await refreshInventoryList();
+}
+
+function openAddProductModal() {
+  const root = document.getElementById('qrModalRoot');
+  root.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal">
+        <h3>Add New Product</h3>
+        <input id="invModel" placeholder="Model name (e.g. Turbo Racer X1)" />
+        <input id="invCategory" placeholder="Category (e.g. Remote Car, Keychain)" />
+        <div class="grid2">
+          <div><label class="small muted">Cost Price</label><input id="invCost" type="number" min="0" /></div>
+          <div><label class="small muted">MRP</label><input id="invMrp" type="number" min="0" /></div>
+        </div>
+        <div class="grid2">
+          <div><label class="small muted">Qty Purchased</label><input id="invQty" type="number" min="0" value="1" /></div>
+          <div><label class="small muted">Max Discount %</label><input id="invMaxDisc" type="number" min="0" max="100" value="0" /></div>
+        </div>
+        <input id="invNotes" placeholder="Notes (optional, shown to customers)" />
+        <p id="invError" class="error"></p>
+        <div class="btn-row">
+          <button id="invSaveBtn" class="primary">Save Product</button>
+          <button id="invCancelBtn" class="ghost">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('invCancelBtn').onclick = () => { root.innerHTML = ''; };
+  document.getElementById('invSaveBtn').onclick = saveNewProduct;
 }
 
 async function saveNewProduct() {
@@ -351,9 +385,7 @@ async function saveNewProduct() {
   }
   try {
     const res = await Api.addInventory(product);
-    ['invModel', 'invCategory', 'invCost', 'invMrp', 'invNotes'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('invQty').value = 1;
-    document.getElementById('invMaxDisc').value = 0;
+    document.getElementById('qrModalRoot').innerHTML = '';
     await refreshInventoryList();
     openQrModal(res.productId, product.modelName);
   } catch (e) {
@@ -366,18 +398,24 @@ async function refreshInventoryList() {
   try {
     const res = await Api.getInventoryFull();
     State.catalog = res.items;
-    list.innerHTML = res.items.map(p => `
-      <div class="list-item wrap">
-        <div>
-          <div class="strong">${escapeHtml(p.modelName)} ${p.active ? '' : '<span class="muted small">(inactive)</span>'}</div>
-          <div class="muted small">${escapeHtml(p.category || '')} \u00B7 Cost ${fmt(p.costPrice)} \u00B7 MRP ${fmt(p.mrp)} \u00B7 Stock ${p.qtyInStock} \u00B7 Max disc ${p.maxDiscountPercent}%</div>
+    list.innerHTML = res.items.map((p, idx) => `
+      <div class="inv-card" style="background:${CARD_GRADIENTS[idx % CARD_GRADIENTS.length]}">
+        ${!p.active ? '<span class="inactive-badge">inactive</span>' : ''}
+        <div class="emoji">${categoryEmoji(p.category)}</div>
+        ${p.category ? `<span class="cat-chip">${escapeHtml(p.category)}</span>` : ''}
+        <div class="model">${escapeHtml(p.modelName)}</div>
+        <div class="mrp-line"><span class="mrp-label">MRP</span><span class="mrp-big">${fmt(p.mrp)}</span></div>
+        <div class="meta-stack">
+          <div class="meta-row"><span>Cost Price</span><span>${fmt(p.costPrice)}</span></div>
+          <div class="meta-row"><span>Stock</span><span>${p.qtyInStock} units</span></div>
+          <div class="meta-row"><span>Max Discount</span><span>${p.maxDiscountPercent}%</span></div>
         </div>
         <div class="btn-row">
-          <button class="ghost small-btn" data-act="qr" data-pid="${p.productId}" data-name="${escapeAttr(p.modelName)}">QR</button>
-          <button class="ghost small-btn" data-act="stock" data-pid="${p.productId}">+Stock</button>
-          <button class="ghost small-btn" data-act="edit" data-pid="${p.productId}">Edit</button>
+          <button class="ghost small-btn" data-act="qr" data-pid="${p.productId}" data-name="${escapeAttr(p.modelName)}">\u{1F4F1} QR</button>
+          <button class="ghost small-btn" data-act="stock" data-pid="${p.productId}">\u2795 Stock</button>
+          <button class="ghost small-btn" data-act="edit" data-pid="${p.productId}">\u270F\uFE0F Edit</button>
         </div>
-      </div>`).join('') || '<p class="muted">No products yet.</p>';
+      </div>`).join('') || '<p class="muted">No products yet. Tap "ADD INVENTORY" to get started.</p>';
 
     list.querySelectorAll('button[data-act="qr"]').forEach(b => {
       b.onclick = () => openQrModal(b.dataset.pid, b.dataset.name);
