@@ -3,7 +3,7 @@
 const CACHE = 'rc-shop-v1';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './css/styles.css', './js/config.js', './js/api.js', './js/app.js'
+  './css/styles.css', './js/config.js', './js/api.js', './js/vendor/qrcode.min.js', './js/vendor/html5-qrcode.min.js','./js/app.js'
 ];
 
 self.addEventListener('install', (event) => {
