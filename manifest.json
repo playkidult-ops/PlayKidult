@@ -1,11 +1,11 @@
 {
-  "name": "RC Toys Shop",
-  "short_name": "RC Shop",
+  "name": "PlayKidult",
+  "short_name": "PlayKidult",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1a73e8",
+  "background_color": "#121216",
+  "theme_color": "#121216",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
